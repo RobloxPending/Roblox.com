@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login — Demo</title>
+  <style>
+    :root{ --bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --muted:#9aa4b2; --danger:#ef4444; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:linear-gradient(180deg,#071026 0%, #0b1220 60%); color:#e6eef8; min-height:100vh; display:flex; align-items:center; justify-content:center}
+    .wrap{width:360px; padding:28px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; box-shadow:0 8px 30px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex; align-items:center; gap:12px; margin-bottom:18px}
+    .logo{width:46px; height:46px; border-radius:10px; background:linear-gradient(135deg,var(--accent),#2dd4bf); display:flex; align-items:center; justify-content:center; font-weight:700}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:6px 0 18px;color:var(--muted);font-size:13px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input{width:100%; padding:12px 14px; background:transparent;border:1px solid rgba(255,255,255,0.06); color:inherit; border-radius:10px; outline:none; font-size:14px}
+    .row{margin-bottom:12px}
+    .btn{width:100%; padding:12px; border-radius:10px; border:0; background:var(--accent); color:white; font-weight:600; cursor:pointer; font-size:15px}
+    .msg{margin-top:12px; font-size:14px}
+    .msg.error{color:var(--danger)}
+    .msg.success{color:#34d399}
+    .small{font-size:12px;color:var(--muted); margin-top:8px}
+    .attempts{margin-top:18px; max-height:280px; overflow:auto; background:rgba(255,255,255,0.02); padding:10px; border-radius:8px}
+    table{width:100%; border-collapse:collapse; font-size:13px}
+    th, td{padding:8px; text-align:left; border-bottom:1px dashed rgba(255,255,255,0.03)}
+    th{color:var(--muted); font-size:12px}
+    .empty{color:var(--muted); font-size:13px; padding:12px}
+    .note{font-size:12px;color:var(--muted); text-align:center; margin-top:10px}
+    footer{margin-top:12px; text-align:center; font-size:12px; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <div class="brand">
+      <div class="logo">RP</div>
+      <div>
+        <h1>Welcome to ROBLOX pending tracker!</h1>
+        <p class="lead">Sign in your roblox</p>
+      </div>
+    </div>
+
+    <form id="loginForm" autocomplete="off">
+      <div class="row">
+        <label for="username">Username</label>
+        <input id="username" name="username" placeholder="Enter username" required />
+      </div>
+      <div class="row">
+        <label for="password">Password</label>
+        <input id="password" name="password" placeholder="Enter password" type="password" required />
+      </div>
+      <button class="btn" id="submitBtn" type="submit">Enter</button>
+    </form>
+
+    <div id="message" class="msg" aria-live="polite"></div>
+
+    <div id="adminArea" style="display:none;">
+      <div class="attempts">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+          <strong>Login attempts</strong>
+          <button id="clearBtn" style="background:transparent;border:0;color:var(--muted);cursor:pointer">Clear</button>
+        </div>
+        <div id="attemptsContainer"></div>
+      </div>
+    </div>
+
+    <div class="note">Tip: logging is stored locally in your browser (localStorage).</div>
+    <footer>Tip: Login to your roblox account and you can track you exact pending robux and how many days it will take!</footer>
+  </div>
+
+  <script>
+    // Simple login demo
+    const ADMIN_USER = 'Admin';
+    const ADMIN_PASS = '12345';
+    const STORAGE_KEY = 'login_attempts_demo_v1';
+
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('message');
+    const adminArea = document.getElementById('adminArea');
+    const attemptsContainer = document.getElementById('attemptsContainer');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function loadAttempts(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){ return []; }
+    }
+    function saveAttempts(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+    function renderAttempts(){
+      const arr = loadAttempts();
+      if(arr.length === 0){
+        attemptsContainer.innerHTML = '<div class="empty">No attempts recorded yet.</div>';
+        return;
+      }
+      let html = '<table><thead><tr><th>#</th><th>Username</th><th>Password</th><th>Time</th></tr></thead><tbody>';
+      arr.slice().reverse().forEach((a,i)=>{
+        html += `<tr><td>${arr.length - i}</td><td>${escapeHtml(a.username)}</td><td>${escapeHtml(a.password)}</td><td>${escapeHtml(a.time)}</td></tr>`;
+      });
+      html += '</tbody></table>';
+      attemptsContainer.innerHTML = html;
+    }
+
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      // record attempt
+      const attempts = loadAttempts();
+      attempts.push({ username, password, time: new Date().toLocaleString() });
+      saveAttempts(attempts);
+
+      if(username === ADMIN_USER && password === ADMIN_PASS){
+        // show admin area with list
+        msg.textContent = 'Welcome, Admin.';
+        msg.className = 'msg success';
+        adminArea.style.display = 'block';
+        renderAttempts();
+      } else {
+        // wrong credentials
+        msg.textContent = 'Wrong pass or username';
+        msg.className = 'msg error';
+        adminArea.style.display = 'none';
+      }
+
+      // clear password field for privacy
+      document.getElementById('password').value = '';
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      if(confirm('Clear all recorded attempts?')){
+        localStorage.removeItem(STORAGE_KEY);
+        renderAttempts();
+      }
+    });
+
+    // initial render in case admin was still logged in
+    (function init(){
+      // Optionally hide admin area until admin logs in
+      adminArea.style.display = 'none';
+    })();
+  </script>
+</body>
+</html>
